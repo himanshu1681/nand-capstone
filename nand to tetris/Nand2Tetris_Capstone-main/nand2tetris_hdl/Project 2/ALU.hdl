@@ -1,0 +1,32 @@
+// ALU.hdl - Hack ALU
+CHIP ALU {
+    IN  x[16], y[16],
+        zx, nx, zy, ny, f, no;
+    OUT out[16], zr, ng;
+
+    PARTS:
+    // x input: zero it? negate it?
+    Mux16(a=x, b=false, sel=zx, out=x1);
+    Not16(in=x1, out=notx1);
+    Mux16(a=x1, b=notx1, sel=nx, out=x2);
+
+    // y input: zero it? negate it?
+    Mux16(a=y, b=false, sel=zy, out=y1);
+    Not16(in=y1, out=noty1);
+    Mux16(a=y1, b=noty1, sel=ny, out=y2);
+
+    // f: 0 -> x&y, 1 -> x+y
+    And16(a=x2, b=y2, out=andxy);
+    Add16(a=x2, b=y2, out=addxy);
+    Mux16(a=andxy, b=addxy, sel=f, out=fout);
+
+    // no: negate the output?
+    Not16(in=fout, out=nfout);
+    Mux16(a=fout, b=nfout, sel=no, out=out, out[15]=ng, out[0..7]=low, out[8..15]=high);
+
+    // zr = 1 if out == 0
+    Or8Way(in=low, out=lowOr);
+    Or8Way(in=high, out=highOr);
+    Or(a=lowOr, b=highOr, out=nonZero);
+    Not(in=nonZero, out=zr);
+}

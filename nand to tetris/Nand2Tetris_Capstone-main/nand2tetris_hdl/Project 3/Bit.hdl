@@ -1,0 +1,9 @@
+// Bit.hdl - 1-bit register: out(t+1) = load(t) ? in(t) : out(t)
+CHIP Bit {
+    IN in, load;
+    OUT out;
+
+    PARTS:
+    Mux(a=prev, b=in, sel=load, out=next);
+    DFF(in=next, out=out, out=prev);
+}

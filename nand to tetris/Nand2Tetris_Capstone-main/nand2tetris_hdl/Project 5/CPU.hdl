@@ -1,0 +1,72 @@
+
+CHIP CPU {
+    IN inM[16], instruction[16], reset;
+    OUT outM[16], writeM, addressM[15], pc[15];
+
+    PARTS:
+
+    // Identify A-instruction
+    Not(in=instruction[15], out=isA);
+
+    // A register input
+    Mux16(a=aluOut, b=instruction, sel=isA, out=aIn);
+
+    // Load A register
+    And(a=instruction[15], b=instruction[5], out=cToA);
+    Or(a=isA, b=cToA, out=loadA);
+
+    // A Register
+    ARegister(in=aIn, load=loadA,
+              out=aOut, out[0..14]=addressM);
+
+    // Select A or M
+    Mux16(a=aOut, b=inM,
+          sel=instruction[12], out=aOrM);
+
+    // Load D register
+    And(a=instruction[15], b=instruction[4], out=loadD);
+
+    // D Register
+    DRegister(in=aluOut, load=loadD, out=dOut);
+
+    // ALU
+    ALU(
+        x=dOut,
+        y=aOrM,
+        zx=instruction[11],
+        nx=instruction[10],
+        zy=instruction[9],
+        ny=instruction[8],
+        f=instruction[7],
+        no=instruction[6],
+        out=aluOut,
+        out=outM,
+        zr=zr,
+        ng=ng
+    );
+
+    // Memory write
+    And(a=instruction[15], b=instruction[3], out=writeM);
+
+    // Jump logic
+    Or(a=zr, b=ng, out=zrOrNg);
+    Not(in=zrOrNg, out=pos);
+
+    And(a=instruction[2], b=ng, out=jLT);
+    And(a=instruction[1], b=zr, out=jEQ);
+    And(a=instruction[0], b=pos, out=jGT);
+
+    Or(a=jLT, b=jEQ, out=jLE);
+    Or(a=jLE, b=jGT, out=jump);
+
+    And(a=instruction[15], b=jump, out=loadPC);
+
+    // Program Counter
+    PC(
+        in=aOut,
+        load=loadPC,
+        inc=true,
+        reset=reset,
+        out[0..14]=pc
+    );
+}
